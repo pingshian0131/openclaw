@@ -655,13 +655,15 @@ export function startGatewayDiagnosticHeartbeat(
       }
       const operation = captureDiagnosticSessionOperation(observation);
       const activity = getDiagnosticSessionActivitySnapshot(observation, recoveryObservationNow);
-      // Also detect orphaned activity (model_call or tool_call left behind
-      // without an active embedded owner) so recovery can pump the stale queue.
+      // Staleness rides run-progress age when an activity marker (embedded_run,
+      // orphaned model_call/tool_call) survived the run. A fully-cleared run leaves
+      // an empty activity snapshot (no activeWorkKind, no lastProgressAgeMs), so
+      // fall back to the session's idle age; otherwise the queued turn wedges
+      // forever because the recovery classifier is never reached.
       const idleQueuedRecoverableStall =
         observation.expectedState === "idle" &&
         observation.queueDepth > 0 &&
-        (activity.activeWorkKind !== undefined || activity.hasActiveEmbeddedRun === true) &&
-        (activity.lastProgressAgeMs ?? 0) > stuckSessionWarnMs;
+        (activity.lastProgressAgeMs ?? ageMs) > stuckSessionWarnMs;
       // Inbound traffic refreshes session age; owned work stalls on its progress clock.
       const ownedWorkAgeMs = activity.activeWorkKind ? (activity.lastProgressAgeMs ?? 0) : 0;
       const attentionAgeMs = idleQueuedRecoverableStall

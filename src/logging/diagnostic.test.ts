@@ -472,6 +472,28 @@ describe("stuck session diagnostics threshold", () => {
     },
   );
 
+  it("recovers idle queued work when the run fully cleared its activity", async () => {
+    // Regression: a completed run leaves an empty activity snapshot (no
+    // activeWorkKind, no lastProgressAgeMs). A queued follow-up must still be
+    // detected via the session's idle age, or the turn wedges forever because
+    // the recovery classifier is never reached.
+    startSession({}, false);
+    logSessionStateChange({ ...session, state: "idle" });
+    logMessageQueued({ ...session, source: "test-followup" });
+    vi.advanceTimersByTime(61_000);
+    await Promise.resolve();
+
+    expect(lastEvent("session.stuck")).toMatchObject({
+      state: "idle",
+      classification: "stale_session_state",
+      reason: "queued_work_without_active_run",
+      queueDepth: 1,
+    });
+    expect(recoverStuckSession).toHaveBeenCalledWith(
+      expect.objectContaining({ ...session, queueDepth: 1, expectedState: "idle" }),
+    );
+  });
+
   it("throttles repeated long-running active-work warnings", () => {
     startSession({}, false);
     vi.advanceTimersByTime(45_000);
