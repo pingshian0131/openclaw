@@ -203,6 +203,20 @@ function expectTypingCalls(typing: MockTyping, loop: number, refresh: number, te
     vi.mocked(typing.startTypingOnText).mock.calls.length,
   ]).toEqual([loop, refresh, text]);
 }
+it("stops typing once a message tool delivers a visible reply", async () => {
+  for (const mode of ["instant", "message", "thinking"] as const) {
+    const { typing, signaler } = createTestSignaler(mode);
+    await signaler.signalToolStart();
+    signaler.signalVisibleDelivery?.();
+    // Renewing past the visible reply strands indicators that cannot be
+    // cancelled, so the controller has to be sealed here, not at run end.
+    expect(typing.cleanup, mode).toHaveBeenCalledTimes(1);
+  }
+  const { typing, signaler } = createTestSignaler("never");
+  signaler.signalVisibleDelivery?.();
+  expect(typing.cleanup).not.toHaveBeenCalled();
+});
+
 it("gates run-start typing by mode", async () => {
   for (const mode of ["instant", "message", "thinking"] as const) {
     const { typing, signaler } = createTestSignaler(mode);
