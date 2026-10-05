@@ -21,6 +21,7 @@ import {
   reportLineQuoteCarrierMissing,
   resolveLineQuoteToken,
 } from "./quote-tokens.js";
+import { processLineReplyText } from "./reply-split.js";
 import {
   createLineQuickReply,
   LINE_PRESENTATION_CAPABILITIES,
@@ -163,7 +164,10 @@ export const lineOutboundAdapter: NonNullable<ChannelPlugin<ResolvedLineAccount>
       );
     };
 
-    const processed = payload.text ? outboundRuntime.processLineMessage(payload.text) : [];
+    // Mirror the reply-token path: honor `<!--line-split-->` lines before Markdown processing.
+    const processed = payload.text
+      ? processLineReplyText(payload.text, outboundRuntime.processLineMessage)
+      : [];
 
     const chunkLimit = runtime.channel.text.resolveTextChunkLimit(
       cfg,

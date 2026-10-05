@@ -238,6 +238,18 @@ it.each([
   expect(mocks.pushMessageLine).toHaveBeenCalledWith(target, text, sendOptions);
 });
 
+it("splits push text at <!--line-split--> lines like the reply-token path", async () => {
+  const text = "<!--line-split-->\nfirst\n<!--line-split-->\n\n<!--line-split-->\nsecond";
+  await send({ text, line: { quickReplies: ["OK"] } });
+  expect(mocks.pushMessageLine).toHaveBeenCalledExactlyOnceWith(to, "first", sendOptions);
+  expect(mocks.pushTextMessageWithQuickReplies).toHaveBeenCalledExactlyOnceWith(
+    to,
+    "second",
+    ["OK"],
+    sendOptions,
+  );
+});
+
 it("preserves batch receipts and bounds Flex alternative text", async () => {
   const providerMessageIds = ["line-provider-first", "line-provider-second"] as const;
   mocks.pushMessagesLine.mockResolvedValueOnce({
