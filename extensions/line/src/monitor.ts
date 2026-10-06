@@ -89,7 +89,10 @@ export async function monitorLineProvider(opts: MonitorLineProviderOptions) {
       const turnConfig = deliveryControl.cfg;
       // LINE shows a loading animation only in one-to-one chats. Core starts it once
       // the reply is admitted, so send policy and typing suppression keep it silent.
-      const userId = ctx.isGroup ? undefined : ctx.userId;
+      // richmenuswitch postbacks are tab flips the plugin handles silently; no reply
+      // follows, so the loading animation would spin until it times out.
+      const isRichMenuSwitch = "isRichMenuSwitch" in ctx && ctx.isRichMenuSwitch === true;
+      const userId = ctx.isGroup || isRichMenuSwitch ? undefined : ctx.userId;
       const replyPipeline = userId
         ? {
             typing: {

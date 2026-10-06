@@ -313,6 +313,22 @@ describe("buildLineMessageContext", () => {
     expect(context?.ctxPayload.BodyForAgent).toBe(expected);
   });
 
+  it("flags richmenuswitch postbacks via params.newRichMenuAliasId", async () => {
+    const source = { type: "user", userId: "user-4" } as const;
+    const switched = await buildPostbackContext(
+      createPostbackEvent(source, {
+        postback: {
+          data: "switch:admin-manage",
+          params: { newRichMenuAliasId: "admin-manage", status: "SUCCESS" },
+        },
+      } as Partial<PostbackEvent>),
+    );
+    const ordinary = await buildPostbackContext(createPostbackEvent(source));
+
+    expect(switched?.isRichMenuSwitch).toBe(true);
+    expect(ordinary?.isRichMenuSwitch).toBe(false);
+  });
+
   it.each([
     ["group", ["triage"]],
     ["room", []],
